@@ -1,0 +1,1606 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Koyun ve Kurt (Alquerque 5x5)</title>
+  <style>
+    /* Genel Sıfırlama ve Sistem Fontları (Tamamen Offline) */
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    :root {
+      --bg-color: #f3f4f6;
+      --surface-color: #ffffff;
+      --board-bg: #e5d5bc;
+      --board-border: #8b5a2b;
+      --line-color: #3e2723;
+      --text-main: #1f2937;
+      --text-muted: #6b7280;
+      --wolf-color: #18181b;
+      --wolf-accent: #ef4444;
+      --sheep-color: #fffbeb;
+      --sheep-border: #d97706;
+      --valid-move: #10b981;
+      --capture-color: #ef4444;
+      --selected-ring: #3b82f6;
+      --btn-primary: #2563eb;
+      --btn-primary-hover: #1d4ed8;
+      --shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -2px rgba(0, 0, 0, 0.1);
+      --shadow-lg: 0 10px 25px -5px rgba(0, 0, 0, 0.15), 0 8px 10px -6px rgba(0, 0, 0, 0.1);
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background: linear-gradient(135deg, #e0e7ff 0%, #f3f4f6 50%, #fef3c7 100%);
+      color: var(--text-main);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 12px;
+    }
+
+    /* Üst Kontrol ve Bilgi Paneli */
+    .header-panel {
+      width: 100%;
+      max-width: 680px;
+      background: var(--surface-color);
+      border-radius: 18px;
+      padding: 14px 18px;
+      box-shadow: var(--shadow-md);
+      margin-bottom: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      border: 1px solid rgba(0, 0, 0, 0.06);
+    }
+
+    .top-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .game-title {
+      font-size: 1.35rem;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      color: #111827;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .controls-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .btn {
+      font-family: inherit;
+      font-size: 0.9rem;
+      font-weight: 600;
+      padding: 8px 14px;
+      border-radius: 10px;
+      border: 1px solid #d1d5db;
+      background: #ffffff;
+      color: #374151;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .btn:hover:not(:disabled) {
+      background: #f9fafb;
+      border-color: #9ca3af;
+      transform: translateY(-1px);
+    }
+
+    .btn:active:not(:disabled) {
+      transform: translateY(0);
+    }
+
+    .btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .btn-primary {
+      background: var(--btn-primary);
+      color: #ffffff;
+      border-color: var(--btn-primary);
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      background: var(--btn-primary-hover);
+      border-color: var(--btn-primary-hover);
+    }
+
+    .btn-danger {
+      background: #ef4444;
+      color: #ffffff;
+      border-color: #ef4444;
+    }
+
+    .btn-danger:hover:not(:disabled) {
+      background: #dc2626;
+    }
+
+    .select-wrapper {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      background: #f3f4f6;
+      padding: 4px 10px;
+      border-radius: 10px;
+      border: 1px solid #e5e7eb;
+    }
+
+    .select-wrapper select {
+      font-family: inherit;
+      font-size: 0.9rem;
+      font-weight: 700;
+      color: #111827;
+      background: transparent;
+      border: none;
+      outline: none;
+      cursor: pointer;
+      padding: 2px;
+    }
+
+    /* Durum Kartları */
+    .status-row {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+    }
+
+    .stat-card {
+      background: #f9fafb;
+      border: 1px solid #e5e7eb;
+      border-radius: 12px;
+      padding: 8px 12px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+    }
+
+    .stat-label {
+      font-size: 0.72rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--text-muted);
+      margin-bottom: 2px;
+    }
+
+    .stat-value {
+      font-size: 1.05rem;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .turn-indicator {
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-size: 0.92rem;
+    }
+
+    .turn-wolf {
+      background: #18181b;
+      color: #ffffff;
+    }
+
+    .turn-sheep {
+      background: #fef3c7;
+      color: #92400e;
+      border: 1px solid #f59e0b;
+    }
+
+    /* Yığın Durumu ve Çoklu Yeme Uyarı Çubuğu */
+    .phase-banner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 9px 14px;
+      border-radius: 12px;
+      font-size: 0.88rem;
+      font-weight: 600;
+      transition: all 0.25s ease;
+    }
+
+    .phase-locked {
+      background: #eff6ff;
+      color: #1e40af;
+      border: 1px solid #bfdbfe;
+    }
+
+    .phase-free {
+      background: #ecfdf5;
+      color: #065f46;
+      border: 1px solid #a7f3d0;
+    }
+
+    .phase-chain {
+      background: #fef2f2;
+      color: #991b1b;
+      border: 1px solid #fecaca;
+      animation: pulse-bg 1.5s infinite;
+    }
+
+    .phase-ai {
+      background: #f5f3ff;
+      color: #5b21b6;
+      border: 1px solid #ddd6fe;
+      animation: pulse-bg-ai 1.2s infinite;
+    }
+
+    @keyframes pulse-bg-ai {
+      0%, 100% { background-color: #f5f3ff; }
+      50% { background-color: #ede9fe; }
+    }
+
+    @keyframes pulse-bg {
+      0%, 100% { background-color: #fef2f2; }
+      50% { background-color: #fee2e2; }
+    }
+
+    /* Oyun Tahtası Alanı */
+    .board-container {
+      width: 100%;
+      max-width: 640px;
+      aspect-ratio: 1 / 1;
+      background: var(--board-bg);
+      border: 8px solid var(--board-border);
+      border-radius: 24px;
+      box-shadow: var(--shadow-lg), inset 0 2px 10px rgba(0, 0, 0, 0.15);
+      padding: 8px;
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    svg#game-board {
+      width: 100%;
+      height: 100%;
+      display: block;
+      touch-action: manipulation;
+    }
+
+    /* SVG Etkileşim ve Animasyonları */
+    .node-group {
+      cursor: pointer;
+    }
+
+    .piece-shadow {
+      filter: drop-shadow(0px 4px 5px rgba(0, 0, 0, 0.32));
+    }
+
+    .selected-ring {
+      fill: none;
+      stroke: var(--selected-ring);
+      stroke-width: 5;
+      animation: ring-pulse 1.2s infinite ease-in-out;
+    }
+
+    @keyframes ring-pulse {
+      0%, 100% { stroke-opacity: 1; transform: scale(1); }
+      50% { stroke-opacity: 0.55; transform: scale(1.06); }
+    }
+
+    .valid-target {
+      cursor: pointer;
+    }
+
+    .valid-dot {
+      fill: rgba(16, 185, 129, 0.25);
+      stroke: var(--valid-move);
+      stroke-width: 3.5;
+      transition: all 0.15s ease;
+    }
+
+    .valid-target:hover .valid-dot {
+      fill: rgba(16, 185, 129, 0.45);
+      r: 22;
+    }
+
+    .capture-ring {
+      fill: rgba(239, 68, 68, 0.18);
+      stroke: var(--capture-color);
+      stroke-width: 4;
+      stroke-dasharray: 8 5;
+      animation: rotate-dash 6s linear infinite;
+      transform-origin: center;
+    }
+
+    .target-capture-dot {
+      fill: rgba(239, 68, 68, 0.28);
+      stroke: var(--capture-color);
+      stroke-width: 4;
+    }
+
+    @keyframes rotate-dash {
+      to { stroke-dashoffset: -100; }
+    }
+
+    /* Modal Pencereleri */
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(17, 24, 39, 0.65);
+      backdrop-filter: blur(4px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 100;
+    }
+
+    .modal-overlay.active {
+      display: flex;
+    }
+
+    .modal-card {
+      background: #ffffff;
+      border-radius: 22px;
+      max-width: 500px;
+      width: 100%;
+      padding: 24px;
+      box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.35);
+      animation: modal-pop 0.22s ease-out;
+    }
+
+    @keyframes modal-pop {
+      from { opacity: 0; transform: scale(0.92); }
+      to { opacity: 1; transform: scale(1); }
+    }
+
+    .modal-title {
+      font-size: 1.45rem;
+      font-weight: 800;
+      margin-bottom: 12px;
+      color: #111827;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .modal-body {
+      font-size: 0.96rem;
+      line-height: 1.55;
+      color: #374151;
+      margin-bottom: 20px;
+    }
+
+    .modal-body ul {
+      padding-left: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .modal-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 10px;
+    }
+
+    /* Kazanma Ekranı Vurgusu */
+    .winner-icon {
+      font-size: 3.4rem;
+      text-align: center;
+      margin-bottom: 8px;
+    }
+
+    .winner-heading {
+      font-size: 1.7rem;
+      font-weight: 800;
+      text-align: center;
+      margin-bottom: 8px;
+    }
+
+    .winner-desc {
+      text-align: center;
+      color: var(--text-muted);
+      margin-bottom: 20px;
+      font-size: 1rem;
+    }
+
+    /* Mobil / Küçük Ekran Uyumluluğu */
+    @media (max-width: 520px) {
+      .game-title {
+        font-size: 1.15rem;
+      }
+      .status-row {
+        grid-template-columns: 1fr 1fr 1fr;
+        gap: 6px;
+      }
+      .stat-card {
+        padding: 6px;
+      }
+      .stat-value {
+        font-size: 0.9rem;
+      }
+      .board-container {
+        border-width: 5px;
+        border-radius: 16px;
+        padding: 4px;
+      }
+      .btn {
+        padding: 7px 10px;
+        font-size: 0.82rem;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Üst Bilgi ve Kontrol Paneli -->
+  <div class="header-panel">
+    <div class="top-row">
+      <div class="game-title">
+        <span>🐺</span> Koyun ve Kurt
+      </div>
+      <div class="controls-group">
+        <div class="select-wrapper" title="Oyun modunu seçin">
+          <label for="game-mode">Mod:</label>
+          <select id="game-mode">
+            <option value="pvp">2 Kişilik</option>
+            <option value="ai">Bilgisayara Karşı</option>
+          </select>
+        </div>
+        <div class="select-wrapper ai-only" id="ai-side-wrap" style="display: none;" title="Hangi tarafı oynayacaksınız?">
+          <label for="player-side">Tarafın:</label>
+          <select id="player-side">
+            <option value="sheep">🐑 Koyun</option>
+            <option value="wolf">🐺 Kurt</option>
+          </select>
+        </div>
+        <div class="select-wrapper ai-only" id="ai-diff-wrap" style="display: none;" title="Yapay zeka zorluk seviyesi">
+          <label for="ai-difficulty">Zorluk:</label>
+          <select id="ai-difficulty">
+            <option value="easy">Kolay</option>
+            <option value="medium" selected>Orta</option>
+            <option value="hard">Zor</option>
+          </select>
+        </div>
+        <div class="select-wrapper" title="Kurtların kazanması için kalması gereken maksimum koyun sayısı">
+          <label for="win-threshold">Eşik:</label>
+          <select id="win-threshold">
+            <option value="6">6</option>
+            <option value="7">7</option>
+            <option value="8" selected>8</option>
+            <option value="9">9</option>
+          </select>
+        </div>
+        <button class="btn" id="btn-undo" disabled>↩ Geri Al</button>
+        <button class="btn" id="btn-rules">ℹ Kurallar</button>
+        <button class="btn" id="btn-credits">🎓 Künye</button>
+        <button class="btn btn-primary" id="btn-restart">↻ Yeniden Başlat</button>
+      </div>
+    </div>
+
+    <div class="status-row">
+      <div class="stat-card">
+        <span class="stat-label">Sıra Kimde</span>
+        <div class="stat-value">
+          <span id="turn-badge" class="turn-indicator turn-wolf">Kurt</span>
+        </div>
+      </div>
+      <div class="stat-card">
+        <span class="stat-label">Kalan Koyun</span>
+        <div class="stat-value" id="sheep-left-count">20</div>
+      </div>
+      <div class="stat-card">
+        <span class="stat-label">Yenen Koyun</span>
+        <div class="stat-value" id="sheep-eaten-count">0</div>
+      </div>
+    </div>
+
+    <div id="phase-banner" class="phase-banner phase-locked">
+      <span id="phase-text">Yığınlar mevcut: Koyunlar düz ileri; başlangıç (0.) ve son (4.) satırda boşsa sağa/sola gidebilir.</span>
+      <button class="btn btn-danger" id="btn-end-turn" style="display: none; padding: 5px 12px; font-size: 0.82rem;">Turu Bitir</button>
+    </div>
+  </div>
+
+  <!-- 5x5 Alquerque SVG Oyun Tahtası -->
+  <div class="board-container">
+    <svg id="game-board" viewBox="0 0 500 500" aria-label="Koyun ve Kurt Oyun Tahtası">
+      <!-- Çizgiler, kesişimler ve taşlar JavaScript ile çizilecektir -->
+    </svg>
+  </div>
+
+  <!-- Kurallar Modalı -->
+  <div id="rules-modal" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="rules-title">
+    <div class="modal-card">
+      <div class="modal-title" id="rules-title">📜 Oyun Kuralları</div>
+      <div class="modal-body">
+        <ul>
+          <li><strong>Başlangıç:</strong> 20 koyun ve 2 kurt vardır. Arka sıradaki 17 koyun <strong>[3, 4, 3, 4, 3]</strong> yığın halinde bekler. Oyuna ilk <strong>Kurt</strong> başlar.</li>
+          <li><strong>Kurt Hareketi:</strong> Kurtlar bağlı çizgiler boyunca <strong>her yöne</strong> 1 adım gidebilir. Komşu bir koyunun üzerinden arkasındaki <strong>boş noktaya</strong> atlayarak onu yiyebilir.</li>
+          <li><strong>Koruma Kuralları:</strong> Birden fazla koyunun olduğu <strong>yığınlar yenemez</strong>. Arkasında boşluk olmayan (ardışık taş veya kenar/köşe) koyunlar da yenemez.</li>
+          <li><strong>Zincirleme (Çoklu) Yeme:</strong> Kurt bir koyun yedikten sonra başka bir koyunu daha yiyebiliyorsa aynı turda devam edebilir veya <em>"Turu Bitir"</em> ile sırayı bırakabilir.</li>
+          <li><strong>Koyun Hareketi:</strong> Yığınlar tamamen dağılana kadar koyunlar sadece <strong>düz ileri</strong> gider; <strong>başlangıç (0.) satırında</strong> veya <strong>son (4.) satırda</strong> bulunan koyunlar komşu nokta boşsa <strong>sağa veya sola</strong> gidebilir. Tüm yığınlar dağılınca <strong>her yöne</strong> serbestçe giderler. Koyunlar taş yiyemez ve dolu noktaya gidemez.</li>
+          <li><strong>Kazanma:</strong> Koyunlar iki kurdu da hareketsiz sıkıştırırsa kazanır. Kalan koyun sayısı üstteki <strong>eşik değerine (varsayılan 8)</strong> veya altına düşerse Kurtlar kazanır.</li>
+        </ul>
+      </div>
+      <div class="modal-actions">
+        <button class="btn btn-primary" id="btn-close-rules">Anladım</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Künye Modalı -->
+  <div id="credits-modal" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="credits-title">
+    <div class="modal-card">
+      <div class="modal-title" id="credits-title">🎓 Proje Künyesi</div>
+      <div class="modal-body" style="text-align: center;">
+        <p style="font-size: 1.08rem; font-weight: 800; color: #111827; margin-bottom: 6px;">
+          İpekyolu Özen Adalı Anadolu Lisesi
+        </p>
+        <p style="font-weight: 600; color: #2563eb; margin-bottom: 16px;">
+          2026-2027 TÜBİTAK 2204-A Lise Öğrencileri Araştırma Projeleri İçin Yazılmıştır.
+        </p>
+        <div style="text-align: left; background: #f9fafb; border: 1px solid #e5e7eb; border-radius: 14px; padding: 14px 16px; display: flex; flex-direction: column; gap: 8px;">
+          <div><strong>Proje Türü:</strong> Araştırma</div>
+          <div><strong>Ana Alan:</strong> Tarih</div>
+          <div><strong>Tematik Alan:</strong> Somut Kültürel Miras</div>
+          <div><strong>Proje Öğrencileri:</strong> Ceylin FİDAN, Hiranur KAYA ve Menese İkbal DAYİ</div>
+        </div>
+      </div>
+      <div class="modal-actions" style="justify-content: center;">
+        <button class="btn btn-primary" id="btn-close-credits">Kapat</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Oyun Sonu (Kazanma) Modalı -->
+  <div id="gameover-modal" class="modal-overlay" role="dialog" aria-modal="true">
+    <div class="modal-card">
+      <div class="winner-icon" id="winner-icon">🏆</div>
+      <div class="winner-heading" id="winner-heading">Oyun Bitti!</div>
+      <div class="winner-desc" id="winner-desc"></div>
+      <div class="modal-actions" style="justify-content: center;">
+        <button class="btn btn-primary" id="btn-play-again" style="padding: 12px 24px; font-size: 1rem;">↻ Tekrar Oyna</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      // ============================================================
+      // SABİTLER VE KOORDİNAT SİSTEMİ (5x5 Alquerque)
+      // ============================================================
+      const SIZE = 5;
+      const BOARD_PAD = 50;
+      const CELL_SIZE = 100; // (500 - 2 * 50) / 4 = 100
+
+      // SVG eleman referansları
+      const svg = document.getElementById('game-board');
+      const turnBadge = document.getElementById('turn-badge');
+      const sheepLeftEl = document.getElementById('sheep-left-count');
+      const sheepEatenEl = document.getElementById('sheep-eaten-count');
+      const phaseBanner = document.getElementById('phase-banner');
+      const phaseText = document.getElementById('phase-text');
+      const btnEndTurn = document.getElementById('btn-end-turn');
+      const btnUndo = document.getElementById('btn-undo');
+      const btnRestart = document.getElementById('btn-restart');
+      const btnRules = document.getElementById('btn-rules');
+      const btnCloseRules = document.getElementById('btn-close-rules');
+      const btnCredits = document.getElementById('btn-credits');
+      const btnCloseCredits = document.getElementById('btn-close-credits');
+      const btnPlayAgain = document.getElementById('btn-play-again');
+      const winThresholdSelect = document.getElementById('win-threshold');
+      const gameModeSelect = document.getElementById('game-mode');
+      const playerSideSelect = document.getElementById('player-side');
+      const aiDifficultySelect = document.getElementById('ai-difficulty');
+      const aiSideWrap = document.getElementById('ai-side-wrap');
+      const aiDiffWrap = document.getElementById('ai-diff-wrap');
+      const rulesModal = document.getElementById('rules-modal');
+      const creditsModal = document.getElementById('credits-modal');
+      const gameoverModal = document.getElementById('gameover-modal');
+      const winnerIcon = document.getElementById('winner-icon');
+      const winnerHeading = document.getElementById('winner-heading');
+      const winnerDesc = document.getElementById('winner-desc');
+
+      // Oyun durumu
+      let state = null;
+      let history = [];
+      let winThreshold = 8;
+      let gameMode = 'pvp'; // 'pvp' veya 'ai'
+      let playerSide = 'sheep'; // 'sheep' veya 'wolf'
+      let aiDifficulty = 'medium'; // 'easy', 'medium', 'hard'
+      let aiThinking = false;
+      let aiTimer = null;
+
+      // ============================================================
+      // GEOMETRİK YARDIMCI FONKSİYONLAR
+      // ============================================================
+      function getSVGCoords(r, c) {
+        return {
+          x: BOARD_PAD + c * CELL_SIZE,
+          y: BOARD_PAD + r * CELL_SIZE
+        };
+      }
+
+      function inBounds(r, c) {
+        return r >= 0 && r < SIZE && c >= 0 && c < SIZE;
+      }
+
+      // İki nokta arasında tahta üzerinde doğrudan çizgi bağlantısı var mı?
+      function isConnected(r1, c1, r2, c2) {
+        const dr = Math.abs(r1 - r2);
+        const dc = Math.abs(c1 - c2);
+        if (dr === 0 && dc === 0) return false;
+        if (dr > 1 || dc > 1) return false;
+        // Yatay ve dikey bağlantılar her zaman var
+        if (dr === 0 || dc === 0) return true;
+        // Çapraz bağlantılar sadece (r + c) çift ise var (Alquerque 5x5)
+        return (r1 + c1) % 2 === 0;
+      }
+
+      function getNeighbors(r, c) {
+        const neighbors = [];
+        for (let dr = -1; dr <= 1; dr++) {
+          for (let dc = -1; dc <= 1; dc++) {
+            if (dr === 0 && dc === 0) continue;
+            const nr = r + dr;
+            const nc = c + dc;
+            if (inBounds(nr, nc) && isConnected(r, c, nr, nc)) {
+              neighbors.push({ r: nr, c: nc, dr, dc });
+            }
+          }
+        }
+        return neighbors;
+      }
+
+      // ============================================================
+      // OYUN DURUMU BAŞLATMA VE KOPYALAMA
+      // ============================================================
+      function createInitialBoard() {
+        const board = Array.from({ length: SIZE }, () =>
+          Array.from({ length: SIZE }, () => ({ type: null, count: 0 }))
+        );
+
+        // 0. Satır: 17 koyun yığın halinde [3, 4, 3, 4, 3]
+        const backRowCounts = [3, 4, 3, 4, 3];
+        for (let c = 0; c < SIZE; c++) {
+          board[0][c] = { type: 'sheep', count: backRowCounts[c] };
+        }
+
+        // 1. Satır: (1,0) Kurt, (1,1-3) 1'er Koyun, (1,4) Kurt
+        board[1][0] = { type: 'wolf', count: 1 };
+        board[1][1] = { type: 'sheep', count: 1 };
+        board[1][2] = { type: 'sheep', count: 1 };
+        board[1][3] = { type: 'sheep', count: 1 };
+        board[1][4] = { type: 'wolf', count: 1 };
+
+        return board;
+      }
+
+      function cloneState(s) {
+        return {
+          board: s.board.map(row => row.map(cell => ({ ...cell }))),
+          turn: s.turn,
+          selected: s.selected ? { ...s.selected } : null,
+          chainWolf: s.chainWolf ? { ...s.chainWolf } : null,
+          eaten: s.eaten,
+          winner: s.winner
+        };
+      }
+
+      function initGame() {
+        clearTimeout(aiTimer);
+        aiThinking = false;
+        state = {
+          board: createInitialBoard(),
+          turn: 'wolf', // Oyuna önce Kurt başlar
+          selected: null,
+          chainWolf: null, // Çoklu yeme sırasında aktif kurt {r, c}
+          eaten: 0,
+          winner: null
+        };
+        history = [];
+        gameoverModal.classList.remove('active');
+        render();
+        scheduleAIMoveIfNeeded();
+      }
+
+      // ============================================================
+      // KURAL VE HAMLE HESAPLAMALARI
+      // ============================================================
+      function hasSheepStacks(board) {
+        for (let r = 0; r < SIZE; r++) {
+          for (let c = 0; c < SIZE; c++) {
+            if (board[r][c].type === 'sheep' && board[r][c].count > 1) {
+              return true;
+            }
+          }
+        }
+        return false;
+      }
+
+      function countRemainingSheep(board) {
+        let total = 0;
+        for (let r = 0; r < SIZE; r++) {
+          for (let c = 0; c < SIZE; c++) {
+            if (board[r][c].type === 'sheep') {
+              total += board[r][c].count;
+            }
+          }
+        }
+        return total;
+      }
+
+      // Bir kurdun yapabileceği yeme (atlama) hamleleri
+      function getWolfCaptures(board, r, c) {
+        const captures = [];
+        const neighbors = getNeighbors(r, c);
+        for (const n of neighbors) {
+          const midCell = board[n.r][n.c];
+          // Sadece tekil koyun (yığın olmayan) yenebilir
+          if (midCell.type === 'sheep' && midCell.count === 1) {
+            const landR = n.r + n.dr;
+            const landC = n.c + n.dc;
+            // Arkadaki nokta tahta içinde, bağlı ve boş olmalı (köşe/ardışık koruması)
+            if (
+              inBounds(landR, landC) &&
+              isConnected(n.r, n.c, landR, landC) &&
+              board[landR][landC].type === null
+            ) {
+              captures.push({
+                toR: landR,
+                toC: landC,
+                midR: n.r,
+                midC: n.c,
+                isCapture: true
+              });
+            }
+          }
+        }
+        return captures;
+      }
+
+      // Bir kurdun yapabileceği normal adım hamleleri
+      function getWolfSteps(board, r, c) {
+        const steps = [];
+        const neighbors = getNeighbors(r, c);
+        for (const n of neighbors) {
+          if (board[n.r][n.c].type === null) {
+            steps.push({
+              toR: n.r,
+              toC: n.c,
+              isCapture: false
+            });
+          }
+        }
+        return steps;
+      }
+
+      // Bir koyunun yapabileceği yasal hamleler
+      function getSheepMoves(board, r, c) {
+        const moves = [];
+        const stacksExist = hasSheepStacks(board);
+
+        if (stacksExist) {
+          // Yığınlar dağılmadan önce:
+          // 1) Düz ileri (r + 1, c) boşsa gidebilir
+          if (inBounds(r + 1, c) && board[r + 1][c].type === null) {
+            moves.push({ toR: r + 1, toC: c, isCapture: false });
+          }
+          // 2) Başlangıç satırı (r === 0) veya son satıra (r === 4) ulaşan koyunlar
+          //    aynı satırdaki boş komşu noktalara sağa veya sola gidebilir
+          if (r === 0 || r === SIZE - 1) {
+            if (inBounds(r, c - 1) && board[r][c - 1].type === null) {
+              moves.push({ toR: r, toC: c - 1, isCapture: false });
+            }
+            if (inBounds(r, c + 1) && board[r][c + 1].type === null) {
+              moves.push({ toR: r, toC: c + 1, isCapture: false });
+            }
+          }
+        } else {
+          // Tüm yığınlar dağıldıktan sonra: bağlı tüm çizgiler boyunca her yöne
+          const neighbors = getNeighbors(r, c);
+          for (const n of neighbors) {
+            if (board[n.r][n.c].type === null) {
+              moves.push({ toR: n.r, toC: n.c, isCapture: false });
+            }
+          }
+        }
+
+        return moves;
+      }
+
+      // Seçili taş için mevcut geçerli hamle listesi
+      function getValidMovesForSelection() {
+        if (!state.selected) return [];
+        const { r, c } = state.selected;
+        const cell = state.board[r][c];
+        if (cell.type === 'wolf') {
+          if (state.chainWolf) {
+            // Çoklu yeme sırasındaysa sadece yeme hamleleri gösterilir
+            return getWolfCaptures(state.board, r, c);
+          }
+          return [
+            ...getWolfSteps(state.board, r, c),
+            ...getWolfCaptures(state.board, r, c)
+          ];
+        } else if (cell.type === 'sheep') {
+          return getSheepMoves(state.board, r, c);
+        }
+        return [];
+      }
+
+      // İki kurdun da hamlesi kalmadı mı kontrolü
+      function canAnyWolfMove(board) {
+        for (let r = 0; r < SIZE; r++) {
+          for (let c = 0; c < SIZE; c++) {
+            if (board[r][c].type === 'wolf') {
+              if (
+                getWolfSteps(board, r, c).length > 0 ||
+                getWolfCaptures(board, r, c).length > 0
+              ) {
+                return true;
+              }
+            }
+          }
+        }
+        return false;
+      }
+
+      // Kazanma şartlarını kontrol et
+      function checkGameOver() {
+        const remaining = countRemainingSheep(state.board);
+        if (remaining <= winThreshold) {
+          state.winner = 'wolf';
+          showGameOver(
+            'wolf',
+            'Kurtlar Kazandı!',
+            `Tahtada kalan koyun sayısı ${remaining} (eşik: ${winThreshold}) olduğu için kurtlar oyunu kazandı.`
+          );
+          return true;
+        }
+        if (!canAnyWolfMove(state.board)) {
+          state.winner = 'sheep';
+          showGameOver(
+            'sheep',
+            'Koyunlar Kazandı!',
+            'Her iki kurdun da hiçbir hamlesi kalmadı. Koyunlar kurtları başarıyla sıkıştırdı!'
+          );
+          return true;
+        }
+        return false;
+      }
+
+      function showGameOver(winner, title, desc) {
+        winnerIcon.textContent = winner === 'wolf' ? '🐺🏆' : '🐑🏆';
+        winnerHeading.textContent = title;
+        winnerDesc.textContent = desc;
+        gameoverModal.classList.add('active');
+      }
+
+      // ============================================================
+      // HAMLE UYGULAMA VE ETKİLEŞİM
+      // ============================================================
+      function saveHistory() {
+        history.push(cloneState(state));
+        if (history.length > 100) history.shift();
+      }
+
+      function handleNodeClick(r, c) {
+        if (state.winner || aiThinking) return;
+        if (gameMode === 'ai' && state.turn !== playerSide) return;
+
+        const clickedCell = state.board[r][c];
+
+        // Zincirleme yeme sırasındaysa sadece aktif kurtun yeme hamlelerine izin ver
+        if (state.chainWolf) {
+          const validCaptures = getWolfCaptures(state.board, state.chainWolf.r, state.chainWolf.c);
+          const match = validCaptures.find(m => m.toR === r && m.toC === c);
+          if (match) {
+            executeMove(state.chainWolf.r, state.chainWolf.c, match, false);
+          }
+          return;
+        }
+
+        // Bir taş zaten seçiliyse ve geçerli bir hedefe tıklandıysa hamleyi uygula
+        if (state.selected) {
+          const validMoves = getValidMovesForSelection();
+          const match = validMoves.find(m => m.toR === r && m.toC === c);
+          if (match) {
+            executeMove(state.selected.r, state.selected.c, match, false);
+            return;
+          }
+        }
+
+        // Kendi sırasındaki bir taşa tıklandıysa seç (veya seçimi kaldır)
+        if (clickedCell.type === state.turn) {
+          if (state.selected && state.selected.r === r && state.selected.c === c) {
+            state.selected = null;
+          } else {
+            state.selected = { r, c };
+          }
+          render();
+          return;
+        }
+
+        // Boş veya rakip taşa tıklandıysa seçimi temizle
+        state.selected = null;
+        render();
+      }
+
+      function executeMove(fromR, fromC, move, isAIMove = false) {
+        if (!isAIMove) {
+          saveHistory();
+        }
+
+        const fromCell = state.board[fromR][fromC];
+        const toCell = state.board[move.toR][move.toC];
+
+        if (fromCell.type === 'wolf') {
+          // Kurdu taşı
+          toCell.type = 'wolf';
+          toCell.count = 1;
+          fromCell.type = null;
+          fromCell.count = 0;
+
+          if (move.isCapture) {
+            // Koyunu ye
+            state.board[move.midR][move.midC] = { type: null, count: 0 };
+            state.eaten += 1;
+
+            // Eşik altına düştüyse oyun hemen biter
+            if (checkGameOver()) {
+              state.selected = null;
+              state.chainWolf = null;
+              render();
+              return;
+            }
+
+            // İndiği noktadan başka yeme şansı var mı?
+            const nextCaptures = getWolfCaptures(state.board, move.toR, move.toC);
+            if (nextCaptures.length > 0) {
+              state.chainWolf = { r: move.toR, c: move.toC };
+              state.selected = { r: move.toR, c: move.toC };
+              render();
+              if (isAIMove) scheduleAIMoveIfNeeded(450);
+              return;
+            }
+          }
+
+          // Sırayı koyuna geçir
+          state.chainWolf = null;
+          state.selected = null;
+          state.turn = 'sheep';
+        } else if (fromCell.type === 'sheep') {
+          // Koyunu taşı (yığından 1 adet alınır)
+          fromCell.count -= 1;
+          if (fromCell.count <= 0) {
+            fromCell.type = null;
+            fromCell.count = 0;
+          }
+          toCell.type = 'sheep';
+          toCell.count = 1;
+
+          state.selected = null;
+          state.turn = 'wolf';
+        }
+
+        checkGameOver();
+        render();
+        scheduleAIMoveIfNeeded();
+      }
+
+      function endWolfChainTurn() {
+        if (!state.chainWolf || state.winner || aiThinking) return;
+        saveHistory();
+        state.chainWolf = null;
+        state.selected = null;
+        state.turn = 'sheep';
+        checkGameOver();
+        render();
+        scheduleAIMoveIfNeeded();
+      }
+
+      function undoLastMove() {
+        if (history.length === 0) return;
+        clearTimeout(aiTimer);
+        aiThinking = false;
+        state = history.pop();
+        state.winner = null;
+        gameoverModal.classList.remove('active');
+        render();
+      }
+
+      // ============================================================
+      // YAPAY ZEKA (AI) MOTORU - KOLAY / ORTA / ZOR (MINIMAX)
+      // ============================================================
+      function isAITurn() {
+        return gameMode === 'ai' && !state.winner && state.turn !== playerSide;
+      }
+
+      function scheduleAIMoveIfNeeded(delay = 550) {
+        clearTimeout(aiTimer);
+        if (!isAITurn()) {
+          aiThinking = false;
+          return;
+        }
+        aiThinking = true;
+        updateUI();
+        aiTimer = setTimeout(() => {
+          if (!isAITurn()) {
+            aiThinking = false;
+            updateUI();
+            return;
+          }
+          performAIMove();
+        }, delay);
+      }
+
+      function getAllMovesForSide(board, side, chainWolf = null) {
+        const moves = [];
+        if (side === 'wolf') {
+          if (chainWolf) {
+            const caps = getWolfCaptures(board, chainWolf.r, chainWolf.c);
+            for (const m of caps) moves.push({ fromR: chainWolf.r, fromC: chainWolf.c, move: m });
+            return moves;
+          }
+          for (let r = 0; r < SIZE; r++) {
+            for (let c = 0; c < SIZE; c++) {
+              if (board[r][c].type === 'wolf') {
+                for (const m of getWolfCaptures(board, r, c)) {
+                  moves.push({ fromR: r, fromC: c, move: m });
+                }
+                for (const m of getWolfSteps(board, r, c)) {
+                  moves.push({ fromR: r, fromC: c, move: m });
+                }
+              }
+            }
+          }
+        } else {
+          for (let r = 0; r < SIZE; r++) {
+            for (let c = 0; c < SIZE; c++) {
+              if (board[r][c].type === 'sheep') {
+                for (const m of getSheepMoves(board, r, c)) {
+                  moves.push({ fromR: r, fromC: c, move: m });
+                }
+              }
+            }
+          }
+        }
+        return moves;
+      }
+
+      function cloneBoard(board) {
+        return board.map(row => row.map(cell => ({ ...cell })));
+      }
+
+      function applyMoveOnBoard(board, side, item) {
+        const b = cloneBoard(board);
+        const { fromR, fromC, move } = item;
+        if (side === 'wolf') {
+          b[move.toR][move.toC] = { type: 'wolf', count: 1 };
+          b[fromR][fromC] = { type: null, count: 0 };
+          if (move.isCapture) {
+            b[move.midR][move.midC] = { type: null, count: 0 };
+          }
+        } else {
+          b[fromR][fromC].count -= 1;
+          if (b[fromR][fromC].count <= 0) {
+            b[fromR][fromC] = { type: null, count: 0 };
+          }
+          b[move.toR][move.toC] = { type: 'sheep', count: 1 };
+        }
+        return b;
+      }
+
+      function evaluateBoard(board, aiSide) {
+        const sheepCount = countRemainingSheep(board);
+        if (sheepCount <= winThreshold) {
+          return aiSide === 'wolf' ? 10000 : -10000;
+        }
+        if (!canAnyWolfMove(board)) {
+          return aiSide === 'sheep' ? 10000 : -10000;
+        }
+
+        // Kurt hareket kabiliyeti ve yeme fırsatları
+        let wolfMobility = 0;
+        let wolfCaptures = 0;
+        for (let r = 0; r < SIZE; r++) {
+          for (let c = 0; c < SIZE; c++) {
+            if (board[r][c].type === 'wolf') {
+              wolfMobility += getWolfSteps(board, r, c).length;
+              wolfCaptures += getWolfCaptures(board, r, c).length;
+            }
+          }
+        }
+
+        // Kurt açısından pozisyon değeri (az koyun + çok hareket + yeme şansı)
+        const wolfScore = (20 - sheepCount) * 45 + wolfCaptures * 25 + wolfMobility * 6;
+        return aiSide === 'wolf' ? wolfScore : -wolfScore;
+      }
+
+      function minimax(board, depth, alpha, beta, maximizing, currentSide, aiSide) {
+        const sheepCount = countRemainingSheep(board);
+        if (depth === 0 || sheepCount <= winThreshold || !canAnyWolfMove(board)) {
+          return evaluateBoard(board, aiSide);
+        }
+
+        const moves = getAllMovesForSide(board, currentSide);
+        if (moves.length === 0) {
+          return evaluateBoard(board, aiSide);
+        }
+
+        // Yeme hamlelerini önce dene (alfa-beta hızlanması)
+        moves.sort((a, b) => (b.move.isCapture ? 1 : 0) - (a.move.isCapture ? 1 : 0));
+        const nextSide = currentSide === 'wolf' ? 'sheep' : 'wolf';
+
+        if (maximizing) {
+          let maxEval = -Infinity;
+          for (const item of moves) {
+            const nextBoard = applyMoveOnBoard(board, currentSide, item);
+            const ev = minimax(nextBoard, depth - 1, alpha, beta, false, nextSide, aiSide);
+            if (ev > maxEval) maxEval = ev;
+            if (ev > alpha) alpha = ev;
+            if (beta <= alpha) break;
+          }
+          return maxEval;
+        } else {
+          let minEval = Infinity;
+          for (const item of moves) {
+            const nextBoard = applyMoveOnBoard(board, currentSide, item);
+            const ev = minimax(nextBoard, depth - 1, alpha, beta, true, nextSide, aiSide);
+            if (ev < minEval) minEval = ev;
+            if (ev < beta) beta = ev;
+            if (beta <= alpha) break;
+          }
+          return minEval;
+        }
+      }
+
+      function chooseBestAIMove(side, chainWolf) {
+        const moves = getAllMovesForSide(state.board, side, chainWolf);
+        if (moves.length === 0) return null;
+
+        // Kolay: rastgele (yeme varsa %40 ihtimalle yeme)
+        if (aiDifficulty === 'easy') {
+          const captures = moves.filter(m => m.move.isCapture);
+          if (captures.length > 0 && Math.random() < 0.4) {
+            return captures[Math.floor(Math.random() * captures.length)];
+          }
+          return moves[Math.floor(Math.random() * moves.length)];
+        }
+
+        // Orta: sezgisel (1 adım derinlik)
+        if (aiDifficulty === 'medium') {
+          let bestScore = -Infinity;
+          let bestMoves = [];
+          for (const item of moves) {
+            const nextBoard = applyMoveOnBoard(state.board, side, item);
+            let score = evaluateBoard(nextBoard, side);
+            if (side === 'wolf' && item.move.isCapture) score += 60;
+            score += Math.random() * 8;
+            if (score > bestScore) {
+              bestScore = score;
+              bestMoves = [item];
+            } else if (Math.abs(score - bestScore) < 0.01) {
+              bestMoves.push(item);
+            }
+          }
+          return bestMoves[Math.floor(Math.random() * bestMoves.length)];
+        }
+
+        // Zor: Minimax + Alfa-Beta (derinlik 3)
+        let bestScore = -Infinity;
+        let bestItem = moves[0];
+        const nextSide = side === 'wolf' ? 'sheep' : 'wolf';
+        const depth = moves.length > 18 ? 2 : 3;
+
+        for (const item of moves) {
+          const nextBoard = applyMoveOnBoard(state.board, side, item);
+          const score = minimax(nextBoard, depth - 1, -Infinity, Infinity, false, nextSide, side);
+          if (score > bestScore) {
+            bestScore = score;
+            bestItem = item;
+          }
+        }
+        return bestItem;
+      }
+
+      function performAIMove() {
+        const aiSide = state.turn;
+        const chosen = chooseBestAIMove(aiSide, state.chainWolf);
+        aiThinking = false;
+
+        if (!chosen) {
+          if (state.chainWolf) {
+            state.chainWolf = null;
+            state.selected = null;
+            state.turn = 'sheep';
+            checkGameOver();
+            render();
+            scheduleAIMoveIfNeeded();
+          } else {
+            checkGameOver();
+            render();
+          }
+          return;
+        }
+
+        executeMove(chosen.fromR, chosen.fromC, chosen.move, true);
+      }
+
+      // ============================================================
+      // SVG ÇİZİM (RENDER) MOTORU
+      // ============================================================
+      function createSVGEl(tag, attrs = {}) {
+        const el = document.createElementNS('http://www.w3.org/2000/svg', tag);
+        for (const [key, val] of Object.entries(attrs)) {
+          el.setAttribute(key, val);
+        }
+        return el;
+      }
+
+      function drawBoardLines() {
+        const linesGroup = createSVGEl('g', { id: 'board-lines' });
+
+        // Tahta içi tüm geçerli bağlantıları çiz
+        for (let r = 0; r < SIZE; r++) {
+          for (let c = 0; c < SIZE; c++) {
+            const p1 = getSVGCoords(r, c);
+            // Sağa, aşağıya, sağ-aşağı ve sol-aşağı komşuları kontrol et (çift çizimi önlemek için)
+            const dirs = [
+              [0, 1],
+              [1, 0],
+              [1, 1],
+              [1, -1]
+            ];
+            for (const [dr, dc] of dirs) {
+              const nr = r + dr;
+              const nc = c + dc;
+              if (inBounds(nr, nc) && isConnected(r, c, nr, nc)) {
+                const p2 = getSVGCoords(nr, nc);
+                linesGroup.appendChild(createSVGEl('line', {
+                  x1: p1.x,
+                  y1: p1.y,
+                  x2: p2.x,
+                  y2: p2.y,
+                  stroke: '#3e2723',
+                  'stroke-width': 4.5,
+                  'stroke-linecap': 'round'
+                }));
+              }
+            }
+          }
+        }
+
+        // Kesişim noktalarına küçük ahşap/koyu noktalar
+        for (let r = 0; r < SIZE; r++) {
+          for (let c = 0; c < SIZE; c++) {
+            const p = getSVGCoords(r, c);
+            linesGroup.appendChild(createSVGEl('circle', {
+              cx: p.x,
+              cy: p.y,
+              r: 6,
+              fill: '#3e2723'
+            }));
+          }
+        }
+
+        svg.appendChild(linesGroup);
+      }
+
+      // Şık Kurt SVG İkonu (Siyah zeminli)
+      function createWolfPiece(x, y, isSelected) {
+        const g = createSVGEl('g', {
+          transform: `translate(${x}, ${y})`,
+          class: 'piece-shadow'
+        });
+
+        if (isSelected) {
+          g.appendChild(createSVGEl('circle', {
+            cx: 0, cy: 0, r: 34,
+            class: 'selected-ring'
+          }));
+        }
+
+        // Ana gövde dairesi
+        g.appendChild(createSVGEl('circle', {
+          cx: 0, cy: 0, r: 28,
+          fill: '#18181b',
+          stroke: isSelected ? '#60a5fa' : '#f43f5e',
+          'stroke-width': isSelected ? 3.5 : 2.5
+        }));
+
+        // Kurt başı silüeti (basit, net ve kontrastlı SVG path)
+        const wolfPath = createSVGEl('path', {
+          d: 'M-12 -15 L-5 -5 L5 -5 L12 -15 L15 2 L8 14 L0 18 L-8 14 L-15 2 Z',
+          fill: '#f4f4f5'
+        });
+        g.appendChild(wolfPath);
+
+        // Gözler
+        g.appendChild(createSVGEl('circle', { cx: -5, cy: 2, r: 2.3, fill: '#dc2626' }));
+        g.appendChild(createSVGEl('circle', { cx: 5, cy: 2, r: 2.3, fill: '#dc2626' }));
+        // Burun
+        g.appendChild(createSVGEl('circle', { cx: 0, cy: 10, r: 2.4, fill: '#18181b' }));
+
+        return g;
+      }
+
+      // Şık Koyun SVG İkonu (Beyaz/Krem zeminli + yığın rozeti)
+      function createSheepPiece(x, y, count, isSelected, isCapturable) {
+        const g = createSVGEl('g', {
+          transform: `translate(${x}, ${y})`,
+          class: 'piece-shadow'
+        });
+
+        if (isSelected) {
+          g.appendChild(createSVGEl('circle', {
+            cx: 0, cy: 0, r: 34,
+            class: 'selected-ring'
+          }));
+        }
+
+        if (isCapturable) {
+          g.appendChild(createSVGEl('circle', {
+            cx: 0, cy: 0, r: 34,
+            class: 'capture-ring'
+          }));
+        }
+
+        // Yığın varsa hafif alt katman gölgesi (derinlik hissi)
+        if (count > 1) {
+          g.appendChild(createSVGEl('circle', {
+            cx: 3, cy: 4, r: 27,
+            fill: '#d97706',
+            opacity: 0.45
+          }));
+        }
+
+        // Ana gövde dairesi
+        g.appendChild(createSVGEl('circle', {
+          cx: 0, cy: 0, r: 27,
+          fill: '#fffbeb',
+          stroke: isSelected ? '#3b82f6' : (isCapturable ? '#ef4444' : '#b45309'),
+          'stroke-width': isSelected || isCapturable ? 3.5 : 2.5
+        }));
+
+        // Koyun yün bulutu
+        const wool = createSVGEl('path', {
+          d: 'M-11 -4 C-14 -12, -5 -16, 0 -13 C5 -16, 14 -12, 11 -4 C16 0, 14 9, 8 11 C4 16, -4 16, -8 11 C-14 9, -16 0, -11 -4 Z',
+          fill: '#ffffff',
+          stroke: '#d6d3d1',
+          'stroke-width': 1.5
+        });
+        g.appendChild(wool);
+
+        // Koyun yüzü
+        g.appendChild(createSVGEl('ellipse', {
+          cx: 0, cy: 3, rx: 8.5, ry: 9.5,
+          fill: '#44403c'
+        }));
+        // Kulaklar
+        g.appendChild(createSVGEl('ellipse', {
+          cx: -10, cy: -1, rx: 4.5, ry: 2.5,
+          fill: '#44403c',
+          transform: 'rotate(-20 -10 -1)'
+        }));
+        g.appendChild(createSVGEl('ellipse', {
+          cx: 10, cy: -1, rx: 4.5, ry: 2.5,
+          fill: '#44403c',
+          transform: 'rotate(20 10 -1)'
+        }));
+        // Gözler
+        g.appendChild(createSVGEl('circle', { cx: -3.2, cy: 1.5, r: 1.6, fill: '#fef3c7' }));
+        g.appendChild(createSVGEl('circle', { cx: 3.2, cy: 1.5, r: 1.6, fill: '#fef3c7' }));
+
+        // Yığın sayısı rozeti (count > 1)
+        if (count > 1) {
+          g.appendChild(createSVGEl('circle', {
+            cx: 18, cy: -18, r: 13,
+            fill: '#dc2626',
+            stroke: '#ffffff',
+            'stroke-width': 2
+          }));
+          const badgeText = createSVGEl('text', {
+            x: 18, y: -13,
+            'text-anchor': 'middle',
+            fill: '#ffffff',
+            'font-size': '14',
+            'font-weight': '800',
+            'font-family': 'sans-serif'
+          });
+          badgeText.textContent = String(count);
+          g.appendChild(badgeText);
+        }
+
+        return g;
+      }
+
+      function updateUI() {
+        // Sıra rozeti
+        if (state.turn === 'wolf') {
+          turnBadge.textContent = '🐺 Kurt';
+          turnBadge.className = 'turn-indicator turn-wolf';
+        } else {
+          turnBadge.textContent = '🐑 Koyun';
+          turnBadge.className = 'turn-indicator turn-sheep';
+        }
+
+        // Sayılar
+        sheepLeftEl.textContent = countRemainingSheep(state.board);
+        sheepEatenEl.textContent = state.eaten;
+        btnUndo.disabled = history.length === 0;
+
+        // Durum bandı
+        const stacksExist = hasSheepStacks(state.board);
+        if (aiThinking && !state.winner) {
+          phaseBanner.className = 'phase-banner phase-ai';
+          phaseText.textContent = '🤖 Bilgisayar düşünüyor...';
+          btnEndTurn.style.display = 'none';
+        } else if (state.chainWolf) {
+          phaseBanner.className = 'phase-banner phase-chain';
+          phaseText.textContent = '⚡ Zincirleme yeme! Başka bir koyunu daha yiyebilir veya turu bitirebilirsiniz.';
+          btnEndTurn.style.display = (gameMode === 'ai' && state.turn !== playerSide) ? 'none' : 'inline-flex';
+        } else if (stacksExist) {
+          phaseBanner.className = 'phase-banner phase-locked';
+          phaseText.textContent = 'Yığınlar mevcut: Koyunlar düz ileri; başlangıç (0.) ve son (4.) satırda boşsa sağa/sola gidebilir.';
+          btnEndTurn.style.display = 'none';
+        } else {
+          phaseBanner.className = 'phase-banner phase-free';
+          phaseText.textContent = 'Tüm yığınlar dağıldı: Koyunlar çizgiler boyunca her yöne serbest!';
+          btnEndTurn.style.display = 'none';
+        }
+      }
+
+      function render() {
+        updateUI();
+        svg.innerHTML = '';
+        drawBoardLines();
+
+        const validMoves = getValidMovesForSelection();
+        const capturableCoords = new Set(
+          validMoves.filter(m => m.isCapture).map(m => `${m.midR},${m.midC}`)
+        );
+
+        const nodesLayer = createSVGEl('g', { id: 'nodes-layer' });
+
+        for (let r = 0; r < SIZE; r++) {
+          for (let c = 0; c < SIZE; c++) {
+            const p = getSVGCoords(r, c);
+            const cell = state.board[r][c];
+            const isSelected = state.selected && state.selected.r === r && state.selected.c === c;
+            const moveTarget = validMoves.find(m => m.toR === r && m.toC === c);
+            const isCapturable = capturableCoords.has(`${r},${c}`);
+
+            const nodeGroup = createSVGEl('g', { class: 'node-group' });
+
+            // Dokunmatik dostu geniş tıklama alanı (akıllı tahta için)
+            nodeGroup.appendChild(createSVGEl('circle', {
+              cx: p.x,
+              cy: p.y,
+              r: 40,
+              fill: 'transparent'
+            }));
+
+            // Geçerli hedef nokta vurgusu
+            if (moveTarget) {
+              nodeGroup.classList.add('valid-target');
+              nodeGroup.appendChild(createSVGEl('circle', {
+                cx: p.x,
+                cy: p.y,
+                r: 18,
+                class: moveTarget.isCapture ? 'target-capture-dot' : 'valid-dot'
+              }));
+            }
+
+            // Taş çizimi
+            if (cell.type === 'wolf') {
+              nodeGroup.appendChild(createWolfPiece(p.x, p.y, isSelected));
+            } else if (cell.type === 'sheep') {
+              nodeGroup.appendChild(createSheepPiece(p.x, p.y, cell.count, isSelected, isCapturable));
+            }
+
+            nodeGroup.addEventListener('click', () => handleNodeClick(r, c));
+            nodesLayer.appendChild(nodeGroup);
+          }
+        }
+
+        svg.appendChild(nodesLayer);
+      }
+
+      // ============================================================
+      // BUTON VE AYAR OLAY DİNLEYİCİLERİ
+      // ============================================================
+      btnEndTurn.addEventListener('click', endWolfChainTurn);
+      btnUndo.addEventListener('click', undoLastMove);
+      btnRestart.addEventListener('click', initGame);
+      btnPlayAgain.addEventListener('click', initGame);
+
+      winThresholdSelect.addEventListener('change', (e) => {
+        winThreshold = parseInt(e.target.value, 10);
+        if (!state.winner) {
+          checkGameOver();
+        }
+      });
+
+      function updateModeControls() {
+        const showAI = gameMode === 'ai';
+        aiSideWrap.style.display = showAI ? 'inline-flex' : 'none';
+        aiDiffWrap.style.display = showAI ? 'inline-flex' : 'none';
+      }
+
+      gameModeSelect.addEventListener('change', (e) => {
+        gameMode = e.target.value;
+        updateModeControls();
+        initGame();
+      });
+
+      playerSideSelect.addEventListener('change', (e) => {
+        playerSide = e.target.value;
+        initGame();
+      });
+
+      aiDifficultySelect.addEventListener('change', (e) => {
+        aiDifficulty = e.target.value;
+      });
+
+      btnRules.addEventListener('click', () => {
+        rulesModal.classList.add('active');
+      });
+
+      btnCloseRules.addEventListener('click', () => {
+        rulesModal.classList.remove('active');
+      });
+
+      rulesModal.addEventListener('click', (e) => {
+        if (e.target === rulesModal) {
+          rulesModal.classList.remove('active');
+        }
+      });
+
+      btnCredits.addEventListener('click', () => {
+        creditsModal.classList.add('active');
+      });
+
+      btnCloseCredits.addEventListener('click', () => {
+        creditsModal.classList.remove('active');
+      });
+
+      creditsModal.addEventListener('click', (e) => {
+        if (e.target === creditsModal) {
+          creditsModal.classList.remove('active');
+        }
+      });
+
+      // Oyunu başlat
+      updateModeControls();
+      initGame();
+    })();
+  </script>
+</body>
+</html>

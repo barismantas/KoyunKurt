@@ -248,18 +248,6 @@
       animation: pulse-bg 1.5s infinite;
     }
 
-    .phase-ai {
-      background: #f5f3ff;
-      color: #5b21b6;
-      border: 1px solid #ddd6fe;
-      animation: pulse-bg-ai 1.2s infinite;
-    }
-
-    @keyframes pulse-bg-ai {
-      0%, 100% { background-color: #f5f3ff; }
-      50% { background-color: #ede9fe; }
-    }
-
     @keyframes pulse-bg {
       0%, 100% { background-color: #fef2f2; }
       50% { background-color: #fee2e2; }
@@ -463,28 +451,6 @@
         <span>🐺</span> Koyun ve Kurt
       </div>
       <div class="controls-group">
-        <div class="select-wrapper" title="Oyun modunu seçin">
-          <label for="game-mode">Mod:</label>
-          <select id="game-mode">
-            <option value="pvp">2 Kişilik</option>
-            <option value="ai">Bilgisayara Karşı</option>
-          </select>
-        </div>
-        <div class="select-wrapper ai-only" id="ai-side-wrap" style="display: none;" title="Hangi tarafı oynayacaksınız?">
-          <label for="player-side">Tarafın:</label>
-          <select id="player-side">
-            <option value="sheep">🐑 Koyun</option>
-            <option value="wolf">🐺 Kurt</option>
-          </select>
-        </div>
-        <div class="select-wrapper ai-only" id="ai-diff-wrap" style="display: none;" title="Yapay zeka zorluk seviyesi">
-          <label for="ai-difficulty">Zorluk:</label>
-          <select id="ai-difficulty">
-            <option value="easy">Kolay</option>
-            <option value="medium" selected>Orta</option>
-            <option value="hard">Zor</option>
-          </select>
-        </div>
         <div class="select-wrapper" title="Kurtların kazanması için kalması gereken maksimum koyun sayısı">
           <label for="win-threshold">Eşik:</label>
           <select id="win-threshold">
@@ -496,7 +462,6 @@
         </div>
         <button class="btn" id="btn-undo" disabled>↩ Geri Al</button>
         <button class="btn" id="btn-rules">ℹ Kurallar</button>
-        <button class="btn" id="btn-credits">🎓 Künye</button>
         <button class="btn btn-primary" id="btn-restart">↻ Yeniden Başlat</button>
       </div>
     </div>
@@ -551,30 +516,6 @@
     </div>
   </div>
 
-  <!-- Künye Modalı -->
-  <div id="credits-modal" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="credits-title">
-    <div class="modal-card">
-      <div class="modal-title" id="credits-title">🎓 Proje Künyesi</div>
-      <div class="modal-body" style="text-align: center;">
-        <p style="font-size: 1.08rem; font-weight: 800; color: #111827; margin-bottom: 6px;">
-          İpekyolu Özen Adalı Anadolu Lisesi
-        </p>
-        <p style="font-weight: 600; color: #2563eb; margin-bottom: 16px;">
-          2026-2027 TÜBİTAK 2204-A Lise Öğrencileri Araştırma Projeleri İçin Yazılmıştır.
-        </p>
-        <div style="text-align: left; background: #f9fafb; border: 1px solid #e5e7eb; border-radius: 14px; padding: 14px 16px; display: flex; flex-direction: column; gap: 8px;">
-          <div><strong>Proje Türü:</strong> Araştırma</div>
-          <div><strong>Ana Alan:</strong> Tarih</div>
-          <div><strong>Tematik Alan:</strong> Somut Kültürel Miras</div>
-          <div><strong>Proje Öğrencileri:</strong> Ceylin FİDAN, Hiranur KAYA ve Menese İkbal DAYİ</div>
-        </div>
-      </div>
-      <div class="modal-actions" style="justify-content: center;">
-        <button class="btn btn-primary" id="btn-close-credits">Kapat</button>
-      </div>
-    </div>
-  </div>
-
   <!-- Oyun Sonu (Kazanma) Modalı -->
   <div id="gameover-modal" class="modal-overlay" role="dialog" aria-modal="true">
     <div class="modal-card">
@@ -610,17 +551,9 @@
       const btnRestart = document.getElementById('btn-restart');
       const btnRules = document.getElementById('btn-rules');
       const btnCloseRules = document.getElementById('btn-close-rules');
-      const btnCredits = document.getElementById('btn-credits');
-      const btnCloseCredits = document.getElementById('btn-close-credits');
       const btnPlayAgain = document.getElementById('btn-play-again');
       const winThresholdSelect = document.getElementById('win-threshold');
-      const gameModeSelect = document.getElementById('game-mode');
-      const playerSideSelect = document.getElementById('player-side');
-      const aiDifficultySelect = document.getElementById('ai-difficulty');
-      const aiSideWrap = document.getElementById('ai-side-wrap');
-      const aiDiffWrap = document.getElementById('ai-diff-wrap');
       const rulesModal = document.getElementById('rules-modal');
-      const creditsModal = document.getElementById('credits-modal');
       const gameoverModal = document.getElementById('gameover-modal');
       const winnerIcon = document.getElementById('winner-icon');
       const winnerHeading = document.getElementById('winner-heading');
@@ -630,11 +563,6 @@
       let state = null;
       let history = [];
       let winThreshold = 8;
-      let gameMode = 'pvp'; // 'pvp' veya 'ai'
-      let playerSide = 'sheep'; // 'sheep' veya 'wolf'
-      let aiDifficulty = 'medium'; // 'easy', 'medium', 'hard'
-      let aiThinking = false;
-      let aiTimer = null;
 
       // ============================================================
       // GEOMETRİK YARDIMCI FONKSİYONLAR
@@ -713,8 +641,6 @@
       }
 
       function initGame() {
-        clearTimeout(aiTimer);
-        aiThinking = false;
         state = {
           board: createInitialBoard(),
           turn: 'wolf', // Oyuna önce Kurt başlar
@@ -726,7 +652,6 @@
         history = [];
         gameoverModal.classList.remove('active');
         render();
-        scheduleAIMoveIfNeeded();
       }
 
       // ============================================================
@@ -911,51 +836,41 @@
       }
 
       function handleNodeClick(r, c) {
-        if (state.winner || aiThinking) return;
-        if (gameMode === 'ai' && state.turn !== playerSide) return;
+        if (state.winner) return;
 
         const clickedCell = state.board[r][c];
+        const validMoves = getValidMovesForSelection();
 
-        // Zincirleme yeme sırasındaysa sadece aktif kurtun yeme hamlelerine izin ver
-        if (state.chainWolf) {
-          const validCaptures = getWolfCaptures(state.board, state.chainWolf.r, state.chainWolf.c);
-          const match = validCaptures.find(m => m.toR === r && m.toC === c);
-          if (match) {
-            executeMove(state.chainWolf.r, state.chainWolf.c, match, false);
-          }
+        // 1) Eğer tıklanan nokta seçili taşın geçerli bir hedefi ise hamleyi yap
+        const move = validMoves.find(m => m.toR === r && m.toC === c);
+        if (state.selected && move) {
+          executeMove(state.selected.r, state.selected.c, move);
           return;
         }
 
-        // Bir taş zaten seçiliyse ve geçerli bir hedefe tıklandıysa hamleyi uygula
-        if (state.selected) {
-          const validMoves = getValidMovesForSelection();
-          const match = validMoves.find(m => m.toR === r && m.toC === c);
-          if (match) {
-            executeMove(state.selected.r, state.selected.c, match, false);
-            return;
-          }
+        // 2) Çoklu yeme (chain) devam ederken başka taş seçilemez
+        if (state.chainWolf) {
+          return;
         }
 
-        // Kendi sırasındaki bir taşa tıklandıysa seç (veya seçimi kaldır)
+        // 3) Kendi sırasındaki bir taşı seç
         if (clickedCell.type === state.turn) {
+          // Zaten seçiliyse seçimi kaldır
           if (state.selected && state.selected.r === r && state.selected.c === c) {
             state.selected = null;
           } else {
             state.selected = { r, c };
           }
           render();
-          return;
+        } else {
+          // Boş veya rakip taşa tıklandıysa seçimi temizle
+          state.selected = null;
+          render();
         }
-
-        // Boş veya rakip taşa tıklandıysa seçimi temizle
-        state.selected = null;
-        render();
       }
 
-      function executeMove(fromR, fromC, move, isAIMove = false) {
-        if (!isAIMove) {
-          saveHistory();
-        }
+      function executeMove(fromR, fromC, move) {
+        saveHistory();
 
         const fromCell = state.board[fromR][fromC];
         const toCell = state.board[move.toR][move.toC];
@@ -986,7 +901,6 @@
               state.chainWolf = { r: move.toR, c: move.toC };
               state.selected = { r: move.toR, c: move.toC };
               render();
-              if (isAIMove) scheduleAIMoveIfNeeded(450);
               return;
             }
           }
@@ -1011,246 +925,24 @@
 
         checkGameOver();
         render();
-        scheduleAIMoveIfNeeded();
       }
 
       function endWolfChainTurn() {
-        if (!state.chainWolf || state.winner || aiThinking) return;
+        if (!state.chainWolf || state.winner) return;
         saveHistory();
         state.chainWolf = null;
         state.selected = null;
         state.turn = 'sheep';
         checkGameOver();
         render();
-        scheduleAIMoveIfNeeded();
       }
 
       function undoLastMove() {
         if (history.length === 0) return;
-        clearTimeout(aiTimer);
-        aiThinking = false;
         state = history.pop();
         state.winner = null;
         gameoverModal.classList.remove('active');
         render();
-      }
-
-      // ============================================================
-      // YAPAY ZEKA (AI) MOTORU - KOLAY / ORTA / ZOR (MINIMAX)
-      // ============================================================
-      function isAITurn() {
-        return gameMode === 'ai' && !state.winner && state.turn !== playerSide;
-      }
-
-      function scheduleAIMoveIfNeeded(delay = 550) {
-        clearTimeout(aiTimer);
-        if (!isAITurn()) {
-          aiThinking = false;
-          return;
-        }
-        aiThinking = true;
-        updateUI();
-        aiTimer = setTimeout(() => {
-          if (!isAITurn()) {
-            aiThinking = false;
-            updateUI();
-            return;
-          }
-          performAIMove();
-        }, delay);
-      }
-
-      function getAllMovesForSide(board, side, chainWolf = null) {
-        const moves = [];
-        if (side === 'wolf') {
-          if (chainWolf) {
-            const caps = getWolfCaptures(board, chainWolf.r, chainWolf.c);
-            for (const m of caps) moves.push({ fromR: chainWolf.r, fromC: chainWolf.c, move: m });
-            return moves;
-          }
-          for (let r = 0; r < SIZE; r++) {
-            for (let c = 0; c < SIZE; c++) {
-              if (board[r][c].type === 'wolf') {
-                for (const m of getWolfCaptures(board, r, c)) {
-                  moves.push({ fromR: r, fromC: c, move: m });
-                }
-                for (const m of getWolfSteps(board, r, c)) {
-                  moves.push({ fromR: r, fromC: c, move: m });
-                }
-              }
-            }
-          }
-        } else {
-          for (let r = 0; r < SIZE; r++) {
-            for (let c = 0; c < SIZE; c++) {
-              if (board[r][c].type === 'sheep') {
-                for (const m of getSheepMoves(board, r, c)) {
-                  moves.push({ fromR: r, fromC: c, move: m });
-                }
-              }
-            }
-          }
-        }
-        return moves;
-      }
-
-      function cloneBoard(board) {
-        return board.map(row => row.map(cell => ({ ...cell })));
-      }
-
-      function applyMoveOnBoard(board, side, item) {
-        const b = cloneBoard(board);
-        const { fromR, fromC, move } = item;
-        if (side === 'wolf') {
-          b[move.toR][move.toC] = { type: 'wolf', count: 1 };
-          b[fromR][fromC] = { type: null, count: 0 };
-          if (move.isCapture) {
-            b[move.midR][move.midC] = { type: null, count: 0 };
-          }
-        } else {
-          b[fromR][fromC].count -= 1;
-          if (b[fromR][fromC].count <= 0) {
-            b[fromR][fromC] = { type: null, count: 0 };
-          }
-          b[move.toR][move.toC] = { type: 'sheep', count: 1 };
-        }
-        return b;
-      }
-
-      function evaluateBoard(board, aiSide) {
-        const sheepCount = countRemainingSheep(board);
-        if (sheepCount <= winThreshold) {
-          return aiSide === 'wolf' ? 10000 : -10000;
-        }
-        if (!canAnyWolfMove(board)) {
-          return aiSide === 'sheep' ? 10000 : -10000;
-        }
-
-        // Kurt hareket kabiliyeti ve yeme fırsatları
-        let wolfMobility = 0;
-        let wolfCaptures = 0;
-        for (let r = 0; r < SIZE; r++) {
-          for (let c = 0; c < SIZE; c++) {
-            if (board[r][c].type === 'wolf') {
-              wolfMobility += getWolfSteps(board, r, c).length;
-              wolfCaptures += getWolfCaptures(board, r, c).length;
-            }
-          }
-        }
-
-        // Kurt açısından pozisyon değeri (az koyun + çok hareket + yeme şansı)
-        const wolfScore = (20 - sheepCount) * 45 + wolfCaptures * 25 + wolfMobility * 6;
-        return aiSide === 'wolf' ? wolfScore : -wolfScore;
-      }
-
-      function minimax(board, depth, alpha, beta, maximizing, currentSide, aiSide) {
-        const sheepCount = countRemainingSheep(board);
-        if (depth === 0 || sheepCount <= winThreshold || !canAnyWolfMove(board)) {
-          return evaluateBoard(board, aiSide);
-        }
-
-        const moves = getAllMovesForSide(board, currentSide);
-        if (moves.length === 0) {
-          return evaluateBoard(board, aiSide);
-        }
-
-        // Yeme hamlelerini önce dene (alfa-beta hızlanması)
-        moves.sort((a, b) => (b.move.isCapture ? 1 : 0) - (a.move.isCapture ? 1 : 0));
-        const nextSide = currentSide === 'wolf' ? 'sheep' : 'wolf';
-
-        if (maximizing) {
-          let maxEval = -Infinity;
-          for (const item of moves) {
-            const nextBoard = applyMoveOnBoard(board, currentSide, item);
-            const ev = minimax(nextBoard, depth - 1, alpha, beta, false, nextSide, aiSide);
-            if (ev > maxEval) maxEval = ev;
-            if (ev > alpha) alpha = ev;
-            if (beta <= alpha) break;
-          }
-          return maxEval;
-        } else {
-          let minEval = Infinity;
-          for (const item of moves) {
-            const nextBoard = applyMoveOnBoard(board, currentSide, item);
-            const ev = minimax(nextBoard, depth - 1, alpha, beta, true, nextSide, aiSide);
-            if (ev < minEval) minEval = ev;
-            if (ev < beta) beta = ev;
-            if (beta <= alpha) break;
-          }
-          return minEval;
-        }
-      }
-
-      function chooseBestAIMove(side, chainWolf) {
-        const moves = getAllMovesForSide(state.board, side, chainWolf);
-        if (moves.length === 0) return null;
-
-        // Kolay: rastgele (yeme varsa %40 ihtimalle yeme)
-        if (aiDifficulty === 'easy') {
-          const captures = moves.filter(m => m.move.isCapture);
-          if (captures.length > 0 && Math.random() < 0.4) {
-            return captures[Math.floor(Math.random() * captures.length)];
-          }
-          return moves[Math.floor(Math.random() * moves.length)];
-        }
-
-        // Orta: sezgisel (1 adım derinlik)
-        if (aiDifficulty === 'medium') {
-          let bestScore = -Infinity;
-          let bestMoves = [];
-          for (const item of moves) {
-            const nextBoard = applyMoveOnBoard(state.board, side, item);
-            let score = evaluateBoard(nextBoard, side);
-            if (side === 'wolf' && item.move.isCapture) score += 60;
-            score += Math.random() * 8;
-            if (score > bestScore) {
-              bestScore = score;
-              bestMoves = [item];
-            } else if (Math.abs(score - bestScore) < 0.01) {
-              bestMoves.push(item);
-            }
-          }
-          return bestMoves[Math.floor(Math.random() * bestMoves.length)];
-        }
-
-        // Zor: Minimax + Alfa-Beta (derinlik 3)
-        let bestScore = -Infinity;
-        let bestItem = moves[0];
-        const nextSide = side === 'wolf' ? 'sheep' : 'wolf';
-        const depth = moves.length > 18 ? 2 : 3;
-
-        for (const item of moves) {
-          const nextBoard = applyMoveOnBoard(state.board, side, item);
-          const score = minimax(nextBoard, depth - 1, -Infinity, Infinity, false, nextSide, side);
-          if (score > bestScore) {
-            bestScore = score;
-            bestItem = item;
-          }
-        }
-        return bestItem;
-      }
-
-      function performAIMove() {
-        const aiSide = state.turn;
-        const chosen = chooseBestAIMove(aiSide, state.chainWolf);
-        aiThinking = false;
-
-        if (!chosen) {
-          if (state.chainWolf) {
-            state.chainWolf = null;
-            state.selected = null;
-            state.turn = 'sheep';
-            checkGameOver();
-            render();
-            scheduleAIMoveIfNeeded();
-          } else {
-            checkGameOver();
-            render();
-          }
-          return;
-        }
-
-        executeMove(chosen.fromR, chosen.fromC, chosen.move, true);
       }
 
       // ============================================================
@@ -1458,14 +1150,10 @@
 
         // Durum bandı
         const stacksExist = hasSheepStacks(state.board);
-        if (aiThinking && !state.winner) {
-          phaseBanner.className = 'phase-banner phase-ai';
-          phaseText.textContent = '🤖 Bilgisayar düşünüyor...';
-          btnEndTurn.style.display = 'none';
-        } else if (state.chainWolf) {
+        if (state.chainWolf) {
           phaseBanner.className = 'phase-banner phase-chain';
           phaseText.textContent = '⚡ Zincirleme yeme! Başka bir koyunu daha yiyebilir veya turu bitirebilirsiniz.';
-          btnEndTurn.style.display = (gameMode === 'ai' && state.turn !== playerSide) ? 'none' : 'inline-flex';
+          btnEndTurn.style.display = 'inline-flex';
         } else if (stacksExist) {
           phaseBanner.className = 'phase-banner phase-locked';
           phaseText.textContent = 'Yığınlar mevcut: Koyunlar düz ileri; başlangıç (0.) ve son (4.) satırda boşsa sağa/sola gidebilir.';
@@ -1548,27 +1236,6 @@
         }
       });
 
-      function updateModeControls() {
-        const showAI = gameMode === 'ai';
-        aiSideWrap.style.display = showAI ? 'inline-flex' : 'none';
-        aiDiffWrap.style.display = showAI ? 'inline-flex' : 'none';
-      }
-
-      gameModeSelect.addEventListener('change', (e) => {
-        gameMode = e.target.value;
-        updateModeControls();
-        initGame();
-      });
-
-      playerSideSelect.addEventListener('change', (e) => {
-        playerSide = e.target.value;
-        initGame();
-      });
-
-      aiDifficultySelect.addEventListener('change', (e) => {
-        aiDifficulty = e.target.value;
-      });
-
       btnRules.addEventListener('click', () => {
         rulesModal.classList.add('active');
       });
@@ -1583,22 +1250,7 @@
         }
       });
 
-      btnCredits.addEventListener('click', () => {
-        creditsModal.classList.add('active');
-      });
-
-      btnCloseCredits.addEventListener('click', () => {
-        creditsModal.classList.remove('active');
-      });
-
-      creditsModal.addEventListener('click', (e) => {
-        if (e.target === creditsModal) {
-          creditsModal.classList.remove('active');
-        }
-      });
-
       // Oyunu başlat
-      updateModeControls();
       initGame();
     })();
   </script>
